@@ -7,10 +7,12 @@ class UrlModel {
     public function __construct() {
         $this->db = getDbConnection();
     }
-    public function create($originalUrl) {
-        $shortCode = bin2hex(random_bytes(3));
-        $stmt = $this->db->prepare('INSERT INTO urls (short_code, original_url) VALUES (?, ?)');
-        $stmt->execute([$shortCode, $originalUrl]);
+    public function create($originalUrl, $customAlias = null, $userIp = null) {
+        $shortCode = $customAlias ?? bin2hex(random_bytes(3));
+        
+        $stmt = $this->db->prepare('INSERT INTO urls (short_code, original_url, custom_alias, user_ip) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$shortCode, $originalUrl, $customAlias, $userIp]);
+        
         return $shortCode;
     }
     public function findByShortCode($shortCode) {
@@ -28,5 +30,20 @@ class UrlModel {
         $stmt = $this->db->prepare('SELECT id, original_url, short_code, click_count, created_at, expires_at, is_active, custom_alias, user_ip FROM urls WHERE short_code = :short_code');
         $stmt->execute(['short_code' => $short_code]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    public function getTotalCount() {
+        $stmt = $this->db->query("SELECT COUNT(*) FROM urls");
+        return (int)$stmt->fetchColumn();
+    }
+
+    public function getActiveCount() {
+        $stmt = $this->db->query("SELECT COUNT(*) FROM urls WHERE is_active = 1");
+        return (int)$stmt->fetchColumn();
+    }
+
+    public function getTotalClicks() {
+        $stmt = $this->db->query("SELECT SUM(click_count) FROM urls");
+        $result = $stmt->fetchColumn();
+        return $result ? (int)$result : 0;
     }
 }
